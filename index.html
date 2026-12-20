@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1728">
+  <meta name="description" content="免費查詢全球天氣與地震資訊，包含城市天氣、七日預報、全球地震列表及互動地圖。">
+  <title>世界氣象與地震 | World Weather & Earthquake</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="首頁">
+      <span class="brand-icon">🌍</span>
+      <span><strong>世界氣象與地震</strong><small>WORLD WEATHER & EARTHQUAKE</small></span>
+    </a>
+    <div class="top-meta"><span class="live-dot"></span> 公開資料即時查詢 <span id="updatedAt">資料載入中…</span></div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">GLOBAL WEATHER & SEISMIC MONITOR</p>
+        <h1>掌握世界每一刻的<span>天氣與地震</span></h1>
+        <p class="hero-copy">查詢全球城市天氣、未來七日預報，以及世界各地最新地震活動。</p>
+      </div>
+      <div class="hero-bubble">🌤️ <span>即時資訊 · 全球視野</span></div>
+    </section>
+
+    <section class="section weather-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">WEATHER FORECAST</p><h2>全球天氣查詢</h2></div>
+        <span class="source-tag">資料來源：Open-Meteo</span>
+      </div>
+      <form id="cityForm" class="searchbar">
+        <span>⌕</span>
+        <input id="cityInput" type="search" value="Taipei" placeholder="輸入城市名稱，例如 Tokyo、London、Taipei" aria-label="城市名稱" required>
+        <button type="submit" id="searchWeatherBtn">查詢天氣</button>
+      </form>
+      <p class="hint">可輸入英文城市名稱或拼音，例如 Taipei、Tokyo、New York、Paris。</p>
+      <div id="weatherMessage" class="message" role="status">正在取得天氣資料…</div>
+      <div id="weatherPanel" class="weather-panel hidden">
+        <div class="current-weather card">
+          <div class="weather-location"><div><span class="muted-label">目前查詢地點</span><h3 id="placeName">Taipei</h3><p id="weatherDescription">天氣狀況</p></div><div class="weather-symbol" id="weatherIcon">🌤️</div></div>
+          <div class="temperature"><strong id="temperature">--°</strong><span>體感 <b id="feelsLike">--°</b></span></div>
+          <div class="weather-stats">
+            <div><span>💧 濕度</span><strong id="humidity">--%</strong></div>
+            <div><span>💨 風速</span><strong id="wind">-- km/h</strong></div>
+            <div><span>🌧️ 降雨</span><strong id="rain">-- mm</strong></div>
+          </div>
+        </div>
+        <div class="forecast-card card"><div class="card-heading"><h3>未來 7 天預報</h3><span class="small-muted">每日預報</span></div><div id="forecastGrid" class="forecast-grid"></div></div>
+      </div>
+    </section>
+
+    <section class="section earthquake-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">GLOBAL SEISMIC ACTIVITY</p><h2>全球地震監測</h2></div>
+        <span class="source-tag">資料來源：USGS</span>
+      </div>
+      <div class="quake-toolbar">
+        <div class="segmented" role="group" aria-label="地震時間範圍">
+          <button class="range-btn active" data-range="day">24 小時</button>
+          <button class="range-btn" data-range="hour">1 小時</button>
+          <button class="range-btn" data-range="week">7 天</button>
+        </div>
+        <label class="magnitude-filter">最低規模
+          <select id="magnitudeFilter"><option value="0">全部</option><option value="2.5">M2.5</option><option value="4">M4.0</option><option value="5">M5.0</option>
+          <option value="6">M6.0</option></select>
+        </label>
+        <button id="refreshQuakes" class="secondary-btn">↻ 更新資料</button>
+      </div>
+      <div id="quakeMessage" class="message" role="status">正在載入地震資料…</div>
+      <div class="quake-summary">
+        <div class="summary-card"><span>符合條件地震</span><strong id="quakeCount">--</strong></div>
+        <div class="summary-card"><span>最大規模</span><strong id="maxMagnitude">--</strong></div>
+        <div class="summary-card"><span>最近更新</span><strong id="quakeUpdated">--</strong></div>
+      </div>
+      <div class="map-card card"><div class="card-heading"><h3>全球地震分布地圖</h3><span class="small-muted">點選圓點查看地震資訊</span></div><div id="earthquakeMap" aria-label="全球地震分布地圖"></div><div class="map-legend"><span><i class="legend-dot small"></i> M2.5–3.9</span><span><i class="legend-dot medium"></i> M4.0–4.9</span><span><i class="legend-dot large"></i> M5.0+</span></div></div>
+      <div class="quake-list-card card"><div class="card-heading"><h3>最新地震紀錄</h3><span id="quakeListCount" class="small-muted"></span></div><div class="table-wrap"><table><thead><tr><th>規模</th><th>發生時間</th><th>位置</th><th>深度</th><th>詳細資料</th></tr></thead><tbody id="quakeTable"><tr><td colspan="5">載入中…</td></tr></tbody></table></div></div>
+    </section>
+
+    <section class="notice">
+      <strong>⚠️ 重要安全提醒</strong>
+      <p>本網站提供公開資料查詢與資訊整理，不提供地震預測，也不保證即時性或完整性。地震、颱風及災害應變請以所在地政府與官方機關發布的警報、指引為準。請勿僅依賴本網站作為緊急決策依據。</p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-brand">🌍 世界氣象與地震</div>
+    <p>Weather data: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Earthquake data: <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">USGS</a> · Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</p>
+    <p>本網站為資訊展示工具，資料依各來源授權及使用條款提供。</p>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="app.js"></script>
+</body>
+</html>
