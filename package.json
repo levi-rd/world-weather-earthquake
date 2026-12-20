@@ -1,0 +1,13 @@
+
+{
+  "name": "world-weather-earthquake",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Global Weather and Earthquake Monitoring Website",
+  "scripts": {
+    "start": "npx serve ."
+  },
+  "devDependencies": {
+    "serve": "^14.2.4"
+  }
+}
