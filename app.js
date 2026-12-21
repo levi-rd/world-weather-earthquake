@@ -30,26 +30,62 @@ function dayName(dateString, index) {
 function showMessage(id, message, error=false) {
   const el = $(id); el.textContent = message; el.classList.toggle("error", error);
 }
+
 async function loadWeather(city) {
   showMessage("weatherMessage", "正在搜尋城市並取得天氣資料…");
   $("weatherPanel").classList.add("hidden");
   $("searchWeatherBtn").disabled = true;
+
   try {
-       // 判斷使用者輸入的是中文還是英文
-    const isChinese = /[\u3400-\u9FFF]/.test(city);
+    const input = city.trim();
 
-    // 依輸入語言優先搜尋，找不到時切換另一種語言
-    const languages = isChinese
-      ? ["zh", "en"]
-      : ["en", "zh"];
+    // 常用中文城市名稱對照
+    const cityAliases = {
+      "台北": "Taipei",
+      "臺北": "Taipei",
+      "新北": "New Taipei City",
+      "台中": "Taichung",
+      "臺中": "Taichung",
+      "台南": "Tainan",
+      "臺南": "Tainan",
+      "高雄": "Kaohsiung",
+      "桃園": "Taoyuan",
+      "新竹": "Hsinchu",
+      "基隆": "Keelung",
+      "花蓮": "Hualien",
+      "東京": "Tokyo",
+      "大阪": "Osaka",
+      "京都": "Kyoto",
+      "首爾": "Seoul",
+      "釜山": "Busan",
+      "香港": "Hong Kong",
+      "上海": "Shanghai",
+      "北京": "Beijing",
+      "深圳": "Shenzhen",
+      "廣州": "Guangzhou",
+      "新加坡": "Singapore",
+      "曼谷": "Bangkok",
+      "紐約": "New York",
+      "洛杉磯": "Los Angeles",
+      "舊金山": "San Francisco",
+      "倫敦": "London",
+      "巴黎": "Paris",
+      "羅馬": "Rome",
+      "雪梨": "Sydney",
+      "墨爾本": "Melbourne"
+    };
 
+    // 優先使用中文城市對照英文名稱
+    const searchName = cityAliases[input] || input;
+
+    const languages = ["en", "zh"];
     let places = [];
 
     for (const language of languages) {
       const geoUrl = new URL(WEATHER_GEO);
 
       geoUrl.search = new URLSearchParams({
-        name: city.trim(),
+        name: searchName,
         count: "10",
         language,
         format: "json"
@@ -71,48 +107,85 @@ async function loadWeather(city) {
 
     if (!places.length) {
       throw new Error(
-        "找不到這個城市，請確認名稱或嘗試中英文名稱。"
+        `找不到「${input}」，請嘗試城市英文名稱。`
       );
     }
 
-    // 優先選擇名稱完全相符的城市
-    const normalize = value =>
-      value.trim().toLowerCase();
+    // 優先選擇完全符合的城市
+    const place =
+      places.find(p =>
+        p.name.toLowerCase() === searchName.toLowerCase()
+      ) || places[0];
 
-    const matchedPlace = places.find(
-      place => normalize(place.name) === normalize(city)
-    );
-
-    const place = matchedPlace || places[0];
-
-    
+    // 取得天氣資料
     const params = new URLSearchParams({
-      latitude: place.latitude, longitude: place.longitude,
+      latitude: place.latitude,
+      longitude: place.longitude,
       current: "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m",
       daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
-      timezone: "auto", forecast_days: "7"
+      timezone: "auto",
+      forecast_days: "7"
     });
+
     const res = await fetch(`${WEATHER_API}?${params}`);
-    if (!res.ok) throw new Error("天氣資料暫時無法取得");
+
+    if (!res.ok) {
+      throw new Error("天氣資料暫時無法取得");
+    }
+
     const data = await res.json();
     const current = data.current;
-    const [desc, icon] = weatherText(current.weather_code, current.is_day === 1);
-    $("placeName").textContent = [place.name, place.admin1, place.country].filter(Boolean).join("、");
+
+    const [desc, icon] = weatherText(
+      current.weather_code,
+      current.is_day === 1
+    );
+
+    $("placeName").textContent =
+      [place.name, place.admin1, place.country]
+        .filter(Boolean).join("、");
+
     $("weatherDescription").textContent = desc;
     $("weatherIcon").textContent = icon;
-    $("temperature").textContent = `${Math.round(current.temperature_2m)}°`;
-    $("feelsLike").textContent = `${Math.round(current.apparent_temperature)}°C`;
-    $("humidity").textContent = `${current.relative_humidity_2m}%`;
-    $("wind").textContent = `${Math.round(current.wind_speed_10m)} km/h`;
-    $("rain").textContent = `${current.precipitation} mm`;
-    $("forecastGrid").innerHTML = data.daily.time.map((date, i) => {
-      const [d, ico] = weatherText(data.daily.weather_code[i]);
-      return `<div class="forecast-day"><div class="day">${dayName(date,i)}</div><div class="icon" title="${d}">${ico}</div><strong>${Math.round(data.daily.temperature_2m_max[i])}°</strong><small>${Math.round(data.daily.temperature_2m_min[i])}°</small></div>`;
-    }).join("");
+    $("temperature").textContent =
+      `${Math.round(current.temperature_2m)}°`;
+    $("feelsLike").textContent =
+      `${Math.round(current.apparent_temperature)}°C`;
+    $("humidity").textContent =
+      `${current.relative_humidity_2m}%`;
+    $("wind").textContent =
+      `${Math.round(current.wind_speed_10m)} km/h`;
+    $("rain").textContent =
+      `${current.precipitation} mm`;
+
+    $("forecastGrid").innerHTML =
+      data.daily.time.map((date, i) => {
+        const [d, ico] = weatherText(data.daily.weather_code[i]);
+
+        return `
+          <div class="forecast-day">
+            <div class="day">${dayName(date, i)}</div>
+            <div class="icon" title="${d}">${ico}</div>
+            <strong>${Math.round(data.daily.temperature_2m_max[i])}°</strong>
+            <small>${Math.round(data.daily.temperature_2m_min[i])}°</small>
+          </div>
+        `;
+      }).join("");
+
     $("weatherPanel").classList.remove("hidden");
-    showMessage("weatherMessage", `資料已更新 · ${new Date().toLocaleString("zh-TW")}`);
+
+    showMessage(
+      "weatherMessage",
+      `資料已更新 · ${new Date().toLocaleString("zh-TW")}`
+    );
+
   } catch (err) {
-    showMessage("weatherMessage", err.message || "發生未知錯誤，請稍後再試。", true);
+    showMessage(
+      "weatherMessage",
+      err.message || "發生未知錯誤，請稍後再試。",
+      true
+    );
+
   } finally {
     $("searchWeatherBtn").disabled = false;
   }
