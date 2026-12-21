@@ -260,7 +260,7 @@ $("magnitudeFilter").addEventListener("change",renderEarthquakes);
 $("refreshQuakes").addEventListener("click",loadEarthquakes);
 
 initMap();
-loadWeather("Taipei");
+loadWeather("");
 loadEarthquakes();
 setInterval(loadEarthquakes,5*60*1000);
 setInterval(()=>{const city=$("cityInput").value.trim();if(city)loadWeather(city);},15*60*1000);
