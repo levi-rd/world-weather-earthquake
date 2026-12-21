@@ -35,12 +35,57 @@ async function loadWeather(city) {
   $("weatherPanel").classList.add("hidden");
   $("searchWeatherBtn").disabled = true;
   try {
-    const geoUrl = `${WEATHER_GEO}?name=${encodeURIComponent(city)}&count=1&language=zh&format=json`;
-    const geoRes = await fetch(geoUrl);
-    if (!geoRes.ok) throw new Error("城市搜尋服務暫時無法使用");
-    const geo = await geoRes.json();
-    if (!geo.results?.length) throw new Error("找不到這個城市，請改用英文名稱或拼音搜尋。");
-    const place = geo.results[0];
+       // 判斷使用者輸入的是中文還是英文
+    const isChinese = /[\u3400-\u9FFF]/.test(city);
+
+    // 依輸入語言優先搜尋，找不到時切換另一種語言
+    const languages = isChinese
+      ? ["zh", "en"]
+      : ["en", "zh"];
+
+    let places = [];
+
+    for (const language of languages) {
+      const geoUrl = new URL(WEATHER_GEO);
+
+      geoUrl.search = new URLSearchParams({
+        name: city.trim(),
+        count: "10",
+        language,
+        format: "json"
+      });
+
+      const geoRes = await fetch(geoUrl);
+
+      if (!geoRes.ok) {
+        throw new Error("城市搜尋服務暫時無法使用");
+      }
+
+      const geo = await geoRes.json();
+
+      if (geo.results?.length) {
+        places = geo.results;
+        break;
+      }
+    }
+
+    if (!places.length) {
+      throw new Error(
+        "找不到這個城市，請確認名稱或嘗試中英文名稱。"
+      );
+    }
+
+    // 優先選擇名稱完全相符的城市
+    const normalize = value =>
+      value.trim().toLowerCase();
+
+    const matchedPlace = places.find(
+      place => normalize(place.name) === normalize(city)
+    );
+
+    const place = matchedPlace || places[0];
+
+    
     const params = new URLSearchParams({
       latitude: place.latitude, longitude: place.longitude,
       current: "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m",
